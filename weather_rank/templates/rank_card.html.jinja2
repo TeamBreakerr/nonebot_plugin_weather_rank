@@ -1,0 +1,173 @@
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rank Card</title>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+    <style type="text/css">
+        @font-face {
+            font-family: "MeiWeiTi";
+            src: url("./fonts/miaozi-meiweiti-2.ttf") format("truetype");
+        }
+
+        @font-face {
+            font-family: "ComicSannsMonoNF";
+            src: url("./fonts/ComicShannsMonoNerdFont-Regular.otf") format("truetype");
+        }
+
+        @font-face {
+            font-family: "CustomEN";
+            src: url({{ custom_en }});
+        }
+
+        @font-face {
+            font-family: "CustomZH";
+            src: url({{ custom_zh }});
+        }
+
+        .container {
+            width: 432px;
+            height: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #fbe9e7;
+            border-radius: 8px;
+            background: linear-gradient(to bottom, #ff9e80, #ff5722);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1), 0 6px 20px rgba(0, 0, 0, 0.1);
+            padding: 16px;
+        }
+
+        .title {
+            width: 400px;
+            height: 40px;
+            margin: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(to right, #ff9e80, #ff5722, #ff9e80);
+            font-family: {{ "CustomEN" if custom_en != custom_font_dir else "ComicSannsMonoNF" }}, {{ "CustomZH" if custom_zh != custom_font_dir else "MeiWeiTi" }};
+            font-size: 24px;
+            font-weight: bold;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .card, .card-1 {
+            width: 400px;
+            height: 60px;
+            margin-bottom: 16px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: {{ "CustomEN" if custom_en != custom_font_dir else "ComicSannsMonoNF" }}, {{ "CustomZH" if custom_zh != custom_font_dir else "MeiWeiTi" }};
+            font-size: 16px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+        }
+
+        .card:hover, .card-1:hover {
+            transform: translateY(-2px);
+        }
+
+        .card {
+            background-color: #f4511e;
+            color: white;
+        }
+
+        .card-1 {
+            background-color: #ff7043;
+            color: white;
+        }
+
+        .aqi-1, .aqi-2, .aqi-3 {
+            color: black;
+        }
+
+        .aqi-4, .aqi-5, .aqi-6 {
+            color: white;
+        }
+
+        .aqi-1 {
+            background-color: rgb(0, 228, 0);
+        }
+
+        .aqi-2 {
+            background-color: rgb(255, 255, 0);
+        }
+
+        .aqi-3 {
+            background-color: rgb(255, 126, 0);
+        }
+
+        .aqi-4 {
+            background-color: rgb(255, 0, 0);
+        }
+
+        .aqi-5 {
+            background-color: rgb(153, 0, 76);
+        }
+
+        .aqi-6 {
+            background-color: rgb(126, 0, 35);
+        }
+
+        .material1 {
+            color: #ffd700;
+            margin-right: 8px;
+        }
+
+        .material2 {
+            color: #c0c0c0;
+            margin-right: 8px;
+        }
+
+        .material3 {
+            color: #cd7f32;
+            margin-right: 8px;
+        }
+
+        .rank-number {
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        .city-name {
+            margin-right: 8px;
+        }
+
+        .value {
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="title">{{ mode }}排行榜</div>
+        {% for data in datas %}
+        {% if loop.index <= 3 %} <div class="card {% if mode == '空气质量' %}aqi-{{ (data.temp|int / 50)|round(0, 'ceil')|int }}{% endif %}">
+            <span class="material-symbols-outlined material{{ loop.index }}">editor_choice</span>
+            <span class="rank-number">{{ loop.index }}</span>
+            <span class="city-name">{{ data.name }}</span>
+            {% if mode == '空气质量' and data.aqi_local and data.aqi_us and data.aqi_local != 'N/A' and data.aqi_us != 'N/A' %}
+            <span class="value" style="font-size: 14px;">Local:{{ data.aqi_local }} | US:{{ data.aqi_us }}</span>
+            {% else %}
+            <span class="value">{{ data.temp }}{% if mode == '空气质量' %} AQI{% else %}°C{% endif %}</span>
+            {% endif %}
+    </div>
+    {% else %}
+    <div class="card-1 {% if mode == '空气质量' %}aqi-{{ (data.temp|int / 50)|round(0, 'ceil')|int }}{% endif %}">
+        <span class="rank-number">{{ loop.index }}</span>
+        <span class="city-name">{{ data.name }}</span>
+        {% if mode == '空气质量' and data.aqi_local and data.aqi_us and data.aqi_local != 'N/A' and data.aqi_us != 'N/A' %}
+        <span class="value" style="font-size: 14px;">Local:{{ data.aqi_local }} | US:{{ data.aqi_us }}</span>
+        {% else %}
+        <span class="value">{{ data.temp }}{% if mode == '空气质量' %} AQI{% else %}°C{% endif %}</span>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% endfor %}
+    </div>
+</body>
