@@ -119,18 +119,32 @@ async def send_weather_info() -> None:
                                 if response.status_code == 200:
                                     aqi_data = response.json()
                                     us_aqi = 'N/A'
-                                    local_aqi = 'N/A'
+                                    local_aqi_candidate = 'N/A'
+                                    first_other_aqi_val = 'N/A' # General fallback for local_aqi
+                                    
                                     if 'indexes' in aqi_data:
                                         for index in aqi_data['indexes']:
                                             code = index['code']
+                                            val = str(index['aqi'])
+
                                             if code == 'us-epa':
-                                                us_aqi = str(index['aqi'])
+                                                us_aqi = val
                                             
-                                            if code != 'us-epa' and local_aqi == 'N/A':
-                                                local_aqi = str(index['aqi'])
-                                            
-                                            if code.endswith('-moe') or code.endswith('-mee'):
-                                                local_aqi = str(index['aqi'])                                    
+                                            if code != 'us-epa':
+                                                if first_other_aqi_val == 'N/A':
+                                                    first_other_aqi_val = val
+                                                if code.endswith('-moe') or code.endswith('-mee'):
+                                                    local_aqi_candidate = val
+                                    
+                                    # Determine final local_aqi
+                                    final_local_aqi = 'N/A'
+                                    if us_aqi != 'N/A':
+                                        final_local_aqi = us_aqi # For US cities, us-epa is also local
+                                    elif local_aqi_candidate != 'N/A':
+                                        final_local_aqi = local_aqi_candidate # Prioritize moe/mee
+                                    else:
+                                        final_local_aqi = first_other_aqi_val # General fallback
+                                    
                                     if us_aqi == 'N/A' and 'pollutants' in aqi_data:
                                         for pollutant in aqi_data['pollutants']:
                                             if pollutant['code'] == 'pm2p5':
@@ -138,15 +152,15 @@ async def send_weather_info() -> None:
                                                 us_aqi = str(calculate_aqi_us(float(pm25_val)))
                                                 break
                                     
-                                    if us_aqi == 'N/A' and local_aqi != 'N/A':
-                                        us_aqi = local_aqi # Fallback
+                                    if us_aqi == 'N/A' and final_local_aqi != 'N/A':
+                                        us_aqi = final_local_aqi # Fallback
 
                                     weathers.append(
                                         WeatherData(
                                             name=location.name,
                                             temp=us_aqi,
                                             aqi_us=us_aqi,
-                                            aqi_local=local_aqi,
+                                            aqi_local=final_local_aqi,
                                         )
                                     )
                                 else:
@@ -321,19 +335,32 @@ async def handle_weather(event: Event, result: Arparma, target: MsgTarget) -> No
                         if response.status_code == 200:
                             aqi_data = response.json()
                             us_aqi = 'N/A'
-                            local_aqi = 'N/A'
+                            local_aqi_candidate = 'N/A'
+                            first_other_aqi_val = 'N/A' # General fallback for local_aqi
+                            
                             if 'indexes' in aqi_data:
                                 for index in aqi_data['indexes']:
                                     code = index['code']
+                                    val = str(index['aqi'])
+
                                     if code == 'us-epa':
-                                        us_aqi = str(index['aqi'])
+                                        us_aqi = val
                                     
-                                    if code != 'us-epa' and local_aqi == 'N/A':
-                                        local_aqi = str(index['aqi'])
-                                    
-                                    if code.endswith('-moe') or code.endswith('-mee'):
-                                        local_aqi = str(index['aqi'])
+                                    if code != 'us-epa':
+                                        if first_other_aqi_val == 'N/A':
+                                            first_other_aqi_val = val
+                                        if code.endswith('-moe') or code.endswith('-mee'):
+                                            local_aqi_candidate = val
                             
+                            # Determine final local_aqi
+                            final_local_aqi = 'N/A'
+                            if us_aqi != 'N/A':
+                                final_local_aqi = us_aqi # For US cities, us-epa is also local
+                            elif local_aqi_candidate != 'N/A':
+                                final_local_aqi = local_aqi_candidate # Prioritize moe/mee
+                            else:
+                                final_local_aqi = first_other_aqi_val # General fallback
+
                             if us_aqi == 'N/A' and 'pollutants' in aqi_data:
                                 for pollutant in aqi_data['pollutants']:
                                     if pollutant['code'] == 'pm2p5':
@@ -341,15 +368,15 @@ async def handle_weather(event: Event, result: Arparma, target: MsgTarget) -> No
                                         us_aqi = str(calculate_aqi_us(float(pm25_val)))
                                         break
                             
-                            if us_aqi == 'N/A' and local_aqi != 'N/A':
-                                us_aqi = local_aqi
+                            if us_aqi == 'N/A' and final_local_aqi != 'N/A':
+                                us_aqi = final_local_aqi
 
                             weathers.append(
                                 WeatherData(
                                     name=location.name,
                                     temp=us_aqi,
                                     aqi_us=us_aqi,
-                                    aqi_local=local_aqi,
+                                    aqi_local=final_local_aqi,
                                 )
                             )
                         else:
@@ -450,22 +477,37 @@ async def handle_weather(event: Event, result: Arparma, target: MsgTarget) -> No
                 )
                 aqi_data = res5.json()
                 us_aqi = 'N/A'
-                local_aqi = 'N/A'
+                local_aqi_candidate = 'N/A'
+                first_other_aqi_val = 'N/A'
                 aqi_category = 'N/A'
+                aqi_category_candidate = 'N/A'
                 
                 if 'indexes' in aqi_data:
                     for index in aqi_data['indexes']:
                         code = index['code']
+                        val = str(index['aqi'])
+                        
                         if code == 'us-epa':
-                            us_aqi = str(index['aqi'])
+                            us_aqi = val
                             aqi_category = index['category']
                         
-                        if code != 'us-epa' and local_aqi == 'N/A':
-                            local_aqi = str(index['aqi'])
-                        
-                        if code.endswith('-moe') or code.endswith('-mee'):
-                            local_aqi = str(index['aqi'])
+                        if code != 'us-epa':
+                            if first_other_aqi_val == 'N/A':
+                                first_other_aqi_val = val
+                            if aqi_category_candidate == 'N/A':
+                                aqi_category_candidate = index['category']
+                            if code.endswith('-moe') or code.endswith('-mee'):
+                                local_aqi_candidate = val
                     
+                # Determine final local_aqi
+                final_local_aqi = 'N/A'
+                if us_aqi != 'N/A':
+                    final_local_aqi = us_aqi # For US cities, us-epa is also local
+                elif local_aqi_candidate != 'N/A':
+                    final_local_aqi = local_aqi_candidate # Prioritize moe/mee
+                else:
+                    final_local_aqi = first_other_aqi_val # General fallback
+
                 if us_aqi == 'N/A' and 'pollutants' in aqi_data:
                     for pollutant in aqi_data['pollutants']:
                         if pollutant['code'] == 'pm2p5':
@@ -474,16 +516,13 @@ async def handle_weather(event: Event, result: Arparma, target: MsgTarget) -> No
                             us_aqi = str(val)
                             aqi_category = get_aqi_category_us(val)
                             break
-
-                # Fallback
-                if us_aqi == 'N/A' and local_aqi != 'N/A':
-                     us_aqi = local_aqi
-                     if 'indexes' in aqi_data:
-                        for index in aqi_data['indexes']:
-                            if index['code'] != 'us-epa': # Capture category of the first non-US
-                                aqi_category = index['category']
-                                break
-
+                
+                # Fallback for us_aqi and category
+                if us_aqi == 'N/A' and final_local_aqi != 'N/A':
+                     us_aqi = final_local_aqi
+                     if aqi_category == 'N/A': # Only use candidate category if US one wasn't set
+                         aqi_category = aqi_category_candidate
+                
                 future_hourly_weathers: list[FutureHourlyWeatherItem] = []
                 future_daily_weathers: list[FutureDailyWeatherItem] = []
 
@@ -522,7 +561,7 @@ async def handle_weather(event: Event, result: Arparma, target: MsgTarget) -> No
                     now_text=now_wea.now.text,
                     aqi=us_aqi,
                     aqi_us=us_aqi,
-                    aqi_local=local_aqi,
+                    aqi_local=final_local_aqi,
                     air_category=aqi_category,
                     future_hourly_weather=future_hourly_weathers,
                     future_daily_weather=future_daily_weathers,
